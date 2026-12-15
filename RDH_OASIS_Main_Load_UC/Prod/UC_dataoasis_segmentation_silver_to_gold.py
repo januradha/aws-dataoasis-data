@@ -1,0 +1,49 @@
+# Databricks notebook source
+# DBTITLE 1,Use catalog
+# MAGIC %sql
+# MAGIC use new_mobilities_and_marketing.ba_retaildatahub__p__gold;
+
+# COMMAND ----------
+
+# DBTITLE 1,Merge Segmentation
+# MAGIC %sql
+# MAGIC MERGE INTO new_mobilities_and_marketing.ba_retaildatahub__p__gold.segmentation_produit as trg
+# MAGIC USING new_mobilities_and_marketing.ba_retaildatahub__p__silver.segmentation as src 
+# MAGIC ON 
+# MAGIC   trg.subfamilycode = src.subfamilycode
+# MAGIC WHEN MATCHED THEN
+# MAGIC   UPDATE SET
+# MAGIC     trg.categorycode = src.categorycode,
+# MAGIC     trg.categoryenglishlabel = src.categoryenglishlabel,
+# MAGIC     trg.categoryfrenchlabel = src.categoryfrenchlabel,
+# MAGIC     trg.familycode = src.familycode,
+# MAGIC     trg.familyenglishlabel = src.familyenglishlabel,
+# MAGIC     trg.familyfrenchlabel = src.familyfrenchlabel,
+# MAGIC     trg.subfamilyenglishlabel = src.subfamilyenglishlabel,
+# MAGIC     trg.subfamilyfrenchlabel = src.subfamilyfrenchlabel
+# MAGIC WHEN NOT MATCHED
+# MAGIC   THEN INSERT
+# MAGIC     (
+# MAGIC       categorycode, 
+# MAGIC       categoryenglishlabel,
+# MAGIC       categoryfrenchlabel,
+# MAGIC       familycode,
+# MAGIC       familyenglishlabel,
+# MAGIC       familyfrenchlabel,
+# MAGIC       subfamilycode, 
+# MAGIC       subfamilyenglishlabel,
+# MAGIC       subfamilyfrenchlabel
+# MAGIC     )
+# MAGIC   VALUES
+# MAGIC     (
+# MAGIC       src.categorycode, 
+# MAGIC       src.categoryenglishlabel,
+# MAGIC       src.categoryfrenchlabel,
+# MAGIC       src.familycode,
+# MAGIC       src.familyenglishlabel,
+# MAGIC       src.familyfrenchlabel,
+# MAGIC       src.subfamilycode, 
+# MAGIC       src.subfamilyenglishlabel,
+# MAGIC       src.subfamilyfrenchlabel
+# MAGIC     )
+# MAGIC ;
