@@ -1,0 +1,79 @@
+resources:
+  jobs:
+    RDH_dataoasis_appropriation_job:
+      name: RDH_dataoasis_appropriation_job
+      tasks:
+        - task_key: rdh_appropriation_silver_tickets_count
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_APPROPRIATION/silver_merge_rdh_appro_tickets_cnt
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: rdh_appropriation_gold_tickets_count
+          depends_on:
+            - task_key: rdh_appropriation_silver_tickets_count
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_APPROPRIATION/gold_rdh_appro_tickets_cnt_vw
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: truncate_bronze_tables
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_APPROPRIATION/truncate_bronze_tables
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: RDH_dataoasis_appropriation_s3_to_bronze
+          depends_on:
+            - task_key: truncate_bronze_tables
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_APPROPRIATION/dataoasis_appropriation_s3_Apps_to_bronze
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+          email_notifications:
+            on_success:
+              - swetha-titty.kurian@external.totalenergies.com
+            on_failure:
+              - swetha-titty.kurian@external.totalenergies.com
+          notification_settings:
+            no_alert_for_skipped_runs: true
+            no_alert_for_canceled_runs: true
+        - task_key: RDH_dataoasis_appropriation_bronze_to_Silver
+          depends_on:
+            - task_key: RDH_dataoasis_appropriation_s3_to_bronze
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_APPROPRIATION/dataoasis_appropriation_bronze_to_silver
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: RDH_dataoasis_appropriation_silver_to_Gold_View
+          depends_on:
+            - task_key: RDH_dataoasis_appropriation_bronze_to_Silver
+          sql_task:
+            query:
+              query_id: 51056515-1c73-4b72-94a5-b043035444bc
+            warehouse_id: b432ecdd1b98c6e5
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 18.2.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: eu-central-1a
+              instance_profile_arn: arn:aws:iam::590183962396:instance-profile/databricks_profile
+              spot_bid_price_percent: 100
+            node_type_id: r6id.large
+            custom_tags:
+              Env: Preprod
+              App: RDH
+              Stream: Oasis appropriation job compute
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+            enable_elastic_disk: false
+            data_security_mode: DATA_SECURITY_MODE_AUTO
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            autoscale:
+              min_workers: 2
+              max_workers: 4
+      queue:
+        enabled: true

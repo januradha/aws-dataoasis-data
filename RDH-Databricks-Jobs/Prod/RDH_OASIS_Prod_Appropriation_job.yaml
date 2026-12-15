@@ -1,0 +1,85 @@
+resources:
+  jobs:
+    RDH_OASIS_Prod_Appropriation_job:
+      name: RDH_OASIS_Prod_Appropriation_job
+      email_notifications:
+        on_start:
+          - swetha-titty.kurian@external.totalenergies.com
+          - anuradha.jena@external.totalenergies.com
+        on_success:
+          - swetha-titty.kurian@external.totalenergies.com
+          - adrien.duplanil@totalenergies.com
+          - anuradha.jena@external.totalenergies.com
+          - manikanta.g@external.totalenergies.com
+          - merugu.kathyayani@external.totalenergies.com
+        on_failure:
+          - swetha-titty.kurian@external.totalenergies.com
+          - adrien.duplanil@totalenergies.com
+          - anuradha.jena@external.totalenergies.com
+          - manikanta.g@external.totalenergies.com
+          - merugu.kathyayani@external.totalenergies.com
+        on_duration_warning_threshold_exceeded:
+          - swetha-titty.kurian@external.totalenergies.com
+          - adrien.duplanil@totalenergies.com
+          - anuradha.jena@external.totalenergies.com
+      timeout_seconds: 4200
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: 3600
+      tasks:
+        - task_key: Dataoasis_S3_to_Bronze
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_APPROPRIATION/dataoasis_appropriation_s3_to_bronze
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: Dataoasis_Bronze_to_Gold
+          depends_on:
+            - task_key: Dataoasis_S3_to_Bronze
+          sql_task:
+            query:
+              query_id: 983c4f5f-5b76-4ba2-b7f3-5e140aca41e8
+            warehouse_id: f21a47e064df0db6
+        - task_key: rdh_appropriation_tickets_count_silver_load
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_APPROPRIATION/silver_merge_rdh_appro_tickets_cnt
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: rdh_appropriation_tickets_count_gold_load
+          depends_on:
+            - task_key: rdh_appropriation_tickets_count_silver_load
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_APPROPRIATION/gold_rdh_appro_tickets_cnt_vw
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 18.2.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: eu-central-1a
+              instance_profile_arn: arn:aws:iam::992382589154:instance-profile/databricks_profile
+              spot_bid_price_percent: 100
+            node_type_id: r6id.large
+            custom_tags:
+              Env: Prod
+              App: RDH
+              Stream: Appropriation-Jobcompute
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+            enable_elastic_disk: false
+            data_security_mode: DATA_SECURITY_MODE_AUTO
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            autoscale:
+              min_workers: 2
+              max_workers: 4
+      queue:
+        enabled: true
+      run_as:
+        user_name: cal1123532@admin.hubtotal.net

@@ -1,0 +1,52 @@
+resources:
+  jobs:
+    RDH_OASIS_Segmentation_Adhoc_Load:
+      name: RDH_OASIS_Segmentation_Adhoc_Load
+      tasks:
+        - task_key: RDH_dataoasis_segmentation_xlsm_to_csv
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_Main_Load_UC/UC_prod_dataoasis_segmentation_xlsm_to_csv
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: RDH_OASIS_Segmentation_S3_to_Bronze
+          depends_on:
+            - task_key: RDH_dataoasis_segmentation_xlsm_to_csv
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_Main_Load_UC/UC_dataoasis_segmentation_s3_to_bronze
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: RDH_Oasis_Segmentation_Bronze_to_Silver
+          depends_on:
+            - task_key: RDH_OASIS_Segmentation_S3_to_Bronze
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_Main_Load_UC/UC_dataoasis_segmentation_bronze_to_silver
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: RDH_OASIS_Segmentation_Silver_to_Gold
+          depends_on:
+            - task_key: RDH_Oasis_Segmentation_Bronze_to_Silver
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_OASIS_Main_Load_UC/UC_dataoasis_segmentation_silver_to_gold
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            spark_version: 18.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: auto
+              spot_bid_price_percent: 100
+            node_type_id: r6id.large
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+            enable_elastic_disk: true
+            policy_id: 001B83DD5C6921BD
+            data_security_mode: SINGLE_USER
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            num_workers: 4
+      queue:
+        enabled: true

@@ -1,0 +1,102 @@
+resources:
+  jobs:
+    BBL_DATA_LOAD_JOB_INCREMENTAL:
+      name: BBL_DATA_LOAD_JOB_INCREMENTAL
+      email_notifications:
+        on_start:
+          - swetha-titty.kurian@external.totalenergies.com
+        on_success:
+          - swetha-titty.kurian@external.totalenergies.com
+          - anuradha.jena@external.totalenergies.com
+          - manikanta.g@external.totalenergies.com
+          - merugu.kathyayani@external.totalenergies.com
+          - adrien.duplanil@totalenergies.com
+        on_failure:
+          - swetha-titty.kurian@external.totalenergies.com
+          - anuradha.jena@external.totalenergies.com
+          - manikanta.g@external.totalenergies.com
+          - merugu.kathyayani@external.totalenergies.com
+          - adrien.duplanil@totalenergies.com
+        on_duration_warning_threshold_exceeded:
+          - swetha-titty.kurian@external.totalenergies.com
+          - anuradha.jena@external.totalenergies.com
+          - manikanta.g@external.totalenergies.com
+          - merugu.kathyayani@external.totalenergies.com
+          - adrien.duplanil@totalenergies.com
+      timeout_seconds: 8100
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: 7200
+      schedule:
+        quartz_cron_expression: 48 30 17 * * ?
+        timezone_id: Europe/Paris
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: BBL_dataoasis_Raw_to_Apps_Incremental
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_DataOasis_BBL/BBL_dataoasis_Raw_to_Apps
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: prerequisites-BBL
+          depends_on:
+            - task_key: BBL_dataoasis_Raw_to_Apps_Incremental
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_DataOasis_BBL/prerequisites-BBL
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+          email_notifications:
+            on_success:
+              - manikanta.g@external.totalenergies.com
+            on_failure:
+              - manikanta.g@external.totalenergies.com
+        - task_key: Apps-S3Bucket_to_bronze_Incremental
+          depends_on:
+            - task_key: prerequisites-BBL
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_DataOasis_BBL/BBL_dataoasis_s3_to_bronze_Incremental
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: BBL_load_bronze_to_silver_Incremental
+          depends_on:
+            - task_key: Apps-S3Bucket_to_bronze_Incremental
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_DataOasis_BBL/BBL_dataoasis_bronze_to_silver_Incremental
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: BBL_reprocess_loop
+          depends_on:
+            - task_key: BBL_load_bronze_to_silver_Incremental
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_DataOasis_BBL/BBL_Pipeline_loop_untill_path_empty
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 17.3.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: eu-central-1a
+              instance_profile_arn: arn:aws:iam::992382589154:instance-profile/databricks_profile
+              spot_bid_price_percent: 100
+            node_type_id: r5d.2xlarge
+            custom_tags:
+              Env: Prod
+              App: RDH
+              purpose: BBL Daily Load
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+            enable_elastic_disk: false
+            data_security_mode: DATA_SECURITY_MODE_AUTO
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            num_workers: 4
+      queue:
+        enabled: true
+      run_as:
+        user_name: cal1123532@admin.hubtotal.net

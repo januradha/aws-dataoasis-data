@@ -1,0 +1,98 @@
+resources:
+  jobs:
+    DIM_GLOBAL_STATION_ATTRIBUTES_SFS:
+      name: DIM_GLOBAL_STATION_ATTRIBUTES_SFS
+      tasks:
+        - task_key: bronze_COCO
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_GLOBAL_STATION_ATTRIBUTES_SFS/COCO/a_bronze/sample_1/DIM_STATION_ATTRIBUTES_COCO_BRONZE
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: bronze_CODO
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_GLOBAL_STATION_ATTRIBUTES_SFS/CODO/a_bronze/GLOBAL_DIM_ATTRIBUTE_CODO_Bronze_table
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: bronze_SDA
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_GLOBAL_STATION_ATTRIBUTES_SFS/SDA/bronze_global_dim_station_attribute_sda
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: poi_products
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_GLOBAL_STATION_ATTRIBUTES_SFS/POI_FINDER/PRODUCTS
+              API CALL
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: point_of_interest
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_GLOBAL_STATION_ATTRIBUTES_SFS/POI_FINDER/POINT
+              OF INTERESTS API CALL
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: silver_BBL_STATION
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_GLOBAL_STATION_ATTRIBUTES_SFS/BBL_STATIONS/silver_bbl_stations
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: silver_COCO
+          depends_on:
+            - task_key: bronze_COCO
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_GLOBAL_STATION_ATTRIBUTES_SFS/COCO/a_bronze/sample_1/DIM_STATION_ATTRIBUTES_COCO_SILVER
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: silver_poi_finder
+          depends_on:
+            - task_key: point_of_interest
+            - task_key: poi_products
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_GLOBAL_STATION_ATTRIBUTES_SFS/POI_FINDER/POI
+              FINDER BRONZE TO SILVER
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: silver_dim_global_station_attributes_sfs
+          depends_on:
+            - task_key: bronze_CODO
+            - task_key: bronze_SDA
+            - task_key: silver_BBL_STATION
+            - task_key: silver_poi_finder
+            - task_key: silver_COCO
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_GLOBAL_STATION_ATTRIBUTES_SFS/DIM_GLOBAL_STATION_SFS_TARGET/silver_dim_global_station_attributes_sfs
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: gold_dim_global_station_attributes_sfs
+          depends_on:
+            - task_key: silver_dim_global_station_attributes_sfs
+          sql_task:
+            query:
+              query_id: d77d4b1b-4b29-47ba-b3c5-5d9ab18d673d
+            warehouse_id: 5838ae8a5882d448
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 17.3.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: eu-central-1a
+              instance_profile_arn: arn:aws:iam::590183962396:instance-profile/databricks_profile
+              spot_bid_price_percent: 100
+            node_type_id: r5d.large
+            custom_tags:
+              app: RDH
+              purpose: data_product
+              enviorment: preprod
+              target: dim_station_sfs
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+            enable_elastic_disk: false
+            data_security_mode: DATA_SECURITY_MODE_AUTO
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            num_workers: 4
+      queue:
+        enabled: true

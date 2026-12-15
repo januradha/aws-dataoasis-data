@@ -1,0 +1,86 @@
+resources:
+  jobs:
+    RDH_Global_Product_segmentation:
+      name: RDH_Global_Product_segmentation
+      tasks:
+        - task_key: dim_product_bbl_segmentation_s3_bronze
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_SEGMENTATION/Qual/BBL/dim_product_bbl_segmentation_s3_bronze
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: dim_product_bbl_segmentation_bronze_to_silver
+          depends_on:
+            - task_key: dim_product_bbl_segmentation_s3_bronze
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_SEGMENTATION/Qual/BBL/dim_product_bbl_segmentation_bronze_to_silver
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: dim_product_bbl_segmentation_vw
+          depends_on:
+            - task_key: dim_product_bbl_segmentation_bronze_to_silver
+          sql_task:
+            query:
+              query_id: a69aa944-ba23-45bb-9d25-e624c89f4116
+            warehouse_id: 9bbad9110ee02b1b
+        - task_key: dim_product_global_segmentation_s3_bronze
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_SEGMENTATION/Qual/Global/dim_product_global_segmentation_s3_bronze
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: dim_product_global_segmentation_bronze_silver
+          depends_on:
+            - task_key: dim_product_global_segmentation_s3_bronze
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_SEGMENTATION/Qual/Global/dim_product_global_segmentation_bronze_silver
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: dim_product_global_segmentation_vw
+          depends_on:
+            - task_key: dim_product_global_segmentation_bronze_silver
+          sql_task:
+            query:
+              query_id: d20908b4-48d3-4f38-8965-ea29b4dc70a4
+            warehouse_id: 9bbad9110ee02b1b
+        - task_key: dim_product_oasis_segmentation_s3_bronze
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_SEGMENTATION/Qual/OASIS/dim_product_oasis_segmentation_bronze_silver
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: dim_product_oasis_segmentation_bronze_silver
+          depends_on:
+            - task_key: dim_product_oasis_segmentation_s3_bronze
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_Data_Products/DIM_SEGMENTATION/Qual/OASIS/dim_product_oasis_segmentation_bronze_silver
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: dim_product_oasis_segmentation_vw
+          depends_on:
+            - task_key: dim_product_oasis_segmentation_bronze_silver
+          sql_task:
+            query:
+              query_id: 8d42a76d-93c4-4876-b091-14d308e153d8
+            warehouse_id: 9bbad9110ee02b1b
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            spark_version: 18.x-scala2.13
+            spark_conf:
+              spark.databricks.sql.initial.catalog.name: internal
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: auto
+              spot_bid_price_percent: 100
+            node_type_id: i3.xlarge
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+            enable_elastic_disk: true
+            policy_id: 0013149C71231C83
+            data_security_mode: SINGLE_USER
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            num_workers: 4
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED

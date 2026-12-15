@@ -1,0 +1,115 @@
+resources:
+  jobs:
+    RDH_OASIS_Stock_and_Margin_Daily_Load:
+      name: RDH-OASIS-Stock-and-Margin-Daily-Load
+      email_notifications:
+        on_start:
+          - swetha-titty.kurian@external.totalenergies.com
+        on_success:
+          - swetha-titty.kurian@external.totalenergies.com
+          - merugu.Kathyayani@external.totalenergies.com
+          - manikanta.g@external.totalenergies.com
+          - anuradha.jena@external.totalenergies.com
+        on_failure:
+          - swetha-titty.kurian@external.totalenergies.com
+          - merugu.Kathyayani@external.totalenergies.com
+          - manikanta.g@external.totalenergies.com
+          - anuradha.jena@external.totalenergies.com
+        on_duration_warning_threshold_exceeded:
+          - swetha-titty.kurian@external.totalenergies.com
+          - merugu.Kathyayani@external.totalenergies.com
+      timeout_seconds: 3660
+      health:
+        rules:
+          - metric: RUN_DURATION_SECONDS
+            op: GREATER_THAN
+            value: 3600
+      schedule:
+        quartz_cron_expression: 0 0 13,18,22 * * ?
+        timezone_id: Asia/Calcutta
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: Stock_and_margin_sftp_output_to_qual_prod_output
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_STOCK_AND_MARGIN/01
+              SFTP_file_copy_from_output_to_qual_output
+            source: WORKSPACE
+          job_cluster_key: Job_cluster_rdh_oasis_stockmargin_pipeline
+        - task_key: Stock_and_margin_sftp_qual_output_to_s3_raw
+          depends_on:
+            - task_key: Stock_and_margin_sftp_output_to_qual_prod_output
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_STOCK_AND_MARGIN/02
+              SFTP_file_copy_from_qual-output_to_S3 raw
+            source: WORKSPACE
+          job_cluster_key: Job_cluster_rdh_oasis_stockmargin_pipeline
+        - task_key: Stock_and_margin_file_copy_Raw_to_Apps
+          depends_on:
+            - task_key: Stock_and_margin_sftp_qual_output_to_s3_raw
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_STOCK_AND_MARGIN/03
+              file_copy_from_S3_raw_to_s3_apps
+            source: WORKSPACE
+          job_cluster_key: Job_cluster_rdh_oasis_stockmargin_pipeline
+        - task_key: Pre-requisites
+          depends_on:
+            - task_key: Stock_and_margin_file_copy_Raw_to_Apps
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_STOCK_AND_MARGIN/Pre-requisites
+            source: WORKSPACE
+          job_cluster_key: Job_cluster_rdh_oasis_stockmargin_pipeline
+        - task_key: Stock_and_margin_s3_to_bronze
+          depends_on:
+            - task_key: Pre-requisites
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_STOCK_AND_MARGIN/04
+              RDH_STOCK_AND_MARGIN_S3_TO_BRONZE
+            source: WORKSPACE
+          job_cluster_key: Job_cluster_rdh_oasis_stockmargin_pipeline
+        - task_key: Stock_and_margin_bronze_to_silver
+          depends_on:
+            - task_key: Stock_and_margin_s3_to_bronze
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_STOCK_AND_MARGIN/05
+              RDH_STOCK_AND_MARGIN_BRONZE_TO_SILVER
+            source: WORKSPACE
+          job_cluster_key: Job_cluster_rdh_oasis_stockmargin_pipeline
+        - task_key: Stock_and_margin_silver_to_gold
+          depends_on:
+            - task_key: Stock_and_margin_bronze_to_silver
+          notebook_task:
+            notebook_path: /Workspace/Shared/RDH_STOCK_AND_MARGIN/06
+              RDH_STOCK_AND_MARGIN_SILVER_TO_GOLD
+            source: WORKSPACE
+          job_cluster_key: Job_cluster_rdh_oasis_stockmargin_pipeline
+      job_clusters:
+        - job_cluster_key: Job_cluster_rdh_oasis_stockmargin_pipeline
+          new_cluster:
+            spark_version: 17.3.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: auto
+              instance_profile_arn: arn:aws:iam::590183962396:instance-profile/databricks_profile
+              spot_bid_price_percent: 100
+            node_type_id: i3.xlarge
+            custom_tags:
+              Environment: Qual
+              Application: rdh-oasis
+              usage: SM daily run
+              stream: stock and margin
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+            enable_elastic_disk: true
+            policy_id: 0010C4B83C6B1005
+            data_security_mode: USER_ISOLATION
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            autoscale:
+              min_workers: 1
+              max_workers: 8
+      queue:
+        enabled: true
+      run_as:
+        service_principal_name: 7f71b277-df2b-4e71-a6c8-5d56eaa1b93d
