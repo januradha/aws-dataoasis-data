@@ -1,0 +1,61 @@
+resources:
+  jobs:
+    Master_Referentials:
+      name: Master_Referentials
+      tasks:
+        - task_key: COCO_Sharepoint_Bronze_silver
+          run_job_task:
+            job_id: 230715067133690
+        - task_key: CODO_Sharepoint_Bronze_silver
+          run_job_task:
+            job_id: 186371225638463
+        - task_key: POI_FINDER_Bronze_Silver
+          run_job_task:
+            job_id: 177028158363928
+        - task_key: SDA_Sharepoint_Bronze_silver
+          run_job_task:
+            job_id: 715281617161929
+        - task_key: affiliates_Bronze_silver
+          run_job_task:
+            job_id: 688441798463402
+        - task_key: segmentation
+          run_job_task:
+            job_id: 606540027360493
+        - task_key: silver_to_gold
+          depends_on:
+            - task_key: COCO_Sharepoint_Bronze_silver
+            - task_key: SDA_Sharepoint_Bronze_silver
+            - task_key: CODO_Sharepoint_Bronze_silver
+            - task_key: affiliates_Bronze_silver
+            - task_key: POI_FINDER_Bronze_Silver
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/gold_dim_stations
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              table_name: sda_stations
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/referential/inputs/SuiviSIS.csv
+              sharepoint_source: SDA
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 18.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: auto
+              spot_bid_price_percent: 100
+            node_type_id: i3.xlarge
+            enable_elastic_disk: true
+            policy_id: 0010C4B83C6B1005
+            data_security_mode: USER_ISOLATION
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            num_workers: 4
+      queue:
+        enabled: true

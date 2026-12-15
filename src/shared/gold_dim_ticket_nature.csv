@@ -1,0 +1,33 @@
+CD_NATURETICKET,LIB_NATURETICKET,ingestion_ts
+0,Entête Ticket Ordinaire,2025-12-17T09:55:12.933Z
+1,Header Mix Filling Ticket,2025-12-17T09:55:12.933Z
+2,Entête Ticket annulé,2025-12-17T09:55:12.933Z
+3,Header Duplicate Receipt,2025-12-17T09:55:12.933Z
+6,Shift Statistics,2025-12-17T09:55:12.933Z
+7,Shift Balance,2025-12-17T09:55:12.933Z
+8,Début de quart,2025-12-17T09:55:12.933Z
+9,Fin de quart,2025-12-17T09:55:12.933Z
+11,Ticket sans vente,2025-12-17T09:55:12.933Z
+12,Ligne de vente,2025-12-17T09:55:12.933Z
+16,Remise Article,2025-12-17T09:55:12.933Z
+17,Remise Ticket,2025-12-17T09:55:12.933Z
+25,Paiement normal,2025-12-17T09:55:12.933Z
+29,Paiement carte,2025-12-17T09:55:12.933Z
+39,Test de pompe,2025-12-17T09:55:12.933Z
+40,Rendu-monnaie,2025-12-17T09:55:12.933Z
+45,TVA,2025-12-17T09:55:12.933Z
+50,Entrée de caisse (Pay in),2025-12-17T09:55:12.933Z
+66,Remise au coffre,2025-12-17T09:55:12.933Z
+80,TPI,2025-12-17T09:55:12.933Z
+82,Offline Delivery,2025-12-17T09:55:12.933Z
+86,Index Electronique changement de prix,2025-12-17T09:55:12.933Z
+87,Changement de prix,2025-12-17T09:55:12.933Z
+88,Pump discrepancy - erreurs pompe,2025-12-17T09:55:12.933Z
+89,VPOS Restart,2025-12-17T09:55:12.933Z
+93,Shift Signoff Declaration details,2025-12-17T09:55:12.933Z
+95,WDM Fixpoint Reference,2025-12-17T09:55:12.933Z
+96,Pump Counter at shift end,2025-12-17T09:55:12.933Z
+97,Tank Dipping,2025-12-17T09:55:12.933Z
+129,Pre-Paiement,2025-12-17T09:55:12.933Z
+131,Pre-Determination,2025-12-17T09:55:12.933Z
+270,Pré-Autorisation,2025-12-17T09:55:12.933Z

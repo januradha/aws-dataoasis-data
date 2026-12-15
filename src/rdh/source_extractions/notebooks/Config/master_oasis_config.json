@@ -1,0 +1,13 @@
+{
+  "common": {
+    "chunk_size": 32768,
+    "max_retries": 3,
+    "batch_size": 20,
+    "sftp_secret_scope": "sftp-prod-secrets"
+  },
+  "s3_base_paths": {
+    "raw_in": "OASIS/RAW/Global/Receipt/IN/",
+    "raw_old": "OASIS/RAW/Global/Receipt/OLD/",
+    "apps": "rdh/private/OASIS/"
+  }
+}

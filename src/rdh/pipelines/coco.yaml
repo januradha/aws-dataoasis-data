@@ -1,0 +1,96 @@
+resources:
+  jobs:
+    coco:
+      name: coco
+      tasks:
+        - task_key: sharepoint_extraction_to_s3_COCO
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1152172@admin.hubtotal.net/aws-dataoasis-data_5_october/src/rdh/source_extractions/notebooks/sharepoint_extraction.py
+            base_parameters:
+              sharepoint_source: COCO
+              sharepoint_scope: ""
+              site_url: https://totalworkplace.sharepoint.com/sites/RetailPerformance
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/COCO/arianeSample/
+              sharepoint_folder_path: /General/2 - SFS Performance/3 -
+                Project Management/2 - Cadrage interne/Attributes SFS
+                Mapping/Argedis Data Source/coco_argedis_042026/arianeSample
+              tmp_folder: /Workspace/tmp
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: s3_to_bronze_COCO
+          depends_on:
+            - task_key: sharepoint_extraction_to_s3_COCO
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1152172@admin.hubtotal.net/aws-dataoasis-data_5_october/src/rdh/master_data/notebooks/bronze_sda_coco_codo
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              coco_file_and_table_name_mapping: '{ "arianeSample":
+                "coco_stations",                                              "conceptFood":
+                "coco_conceptfood",                                              "conceptShop":
+                "coco_conceptshop",                                              "corner":
+                "coco_corner",                                              "etablissement_conceptFood":
+                "coco_stations_conceptfood",                                              "etablissement_conceptShop":
+                "coco_stations_conceptshop",                                              "etablissement_corner":
+                "coco_stations_corner",                                              "etablissement_service":
+                "coco_stations_service",                                              "service":
+                "coco_service"                                          }'
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/COCO/arianeSample/
+              sharepoint_source: COCO
+              sharepoint_scope: relatilperformance-secrets
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: Bronze_to_silver_COCO
+          depends_on:
+            - task_key: s3_to_bronze_COCO
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1152172@admin.hubtotal.net/aws-dataoasis-data_5_october/src/rdh/master_data/notebooks/silver_coco
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              silver_schema_name: ba_retaildatahub__d__silver
+              sharepoint_source: COCO
+              coco_file_and_table_name_mapping: '{ "arianeSample":
+                "coco_stations",                                              "conceptFood":
+                "coco_conceptfood",                                              "conceptShop":
+                "coco_conceptshop",                                              "corner":
+                "coco_corner",                                              "etablissement_conceptFood":
+                "coco_stations_conceptfood",                                              "etablissement_conceptShop":
+                "coco_stations_conceptshop",                                              "etablissement_corner":
+                "coco_stations_corner",                                              "etablissement_service":
+                "coco_stations_service",                                              "service":
+                "coco_service"                                          }'
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 18.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: auto
+              instance_profile_arn: arn:aws:iam::590183962396:instance-profile/databricks_profile
+              spot_bid_price_percent: 100
+            node_type_id: i3.xlarge
+            custom_tags:
+              app: RDH
+              purpose: data_product
+              enviorment: preprod
+              target: dim_station_sfs
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+            enable_elastic_disk: true
+            policy_id: 0010C4B83C6B1005
+            data_security_mode: USER_ISOLATION
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            num_workers: 4
+      queue:
+        enabled: true
+      run_as:
+        service_principal_name: 4a9fbf00-4654-423e-9e7e-07074bfdcf8b

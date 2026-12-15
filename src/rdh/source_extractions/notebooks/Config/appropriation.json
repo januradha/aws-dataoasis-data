@@ -1,0 +1,19 @@
+{
+  "pipeline_name": "APPROPRIATION",
+  "raw_path": "NTT_APPROPRIATION/",
+  "apps_path": "NTT_APPROPRIATION/",
+  "cutoff_date": "20250101000000",
+  "step1": {
+    "sftp_source_dir": "/DASHBOARD/output/",
+    "sftp_destination_dirs": [
+      "/DASHBOARD/Prod_output/",
+      "/DASHBOARD/Prod_archive/"
+    ],
+    "sftp_archive_dir": "/DASHBOARD/archive"
+  },
+  "step2": {
+    "sftp_source_dir": "/DASHBOARD/Prod_output/",
+    "sftp_archive_dir": "/DASHBOARD/Prod_archive/",
+    "workspace_tmp": "/Workspace/Shared/RDH_OASIS_APPROPRIATION/_tmp_sftp"
+  }
+}

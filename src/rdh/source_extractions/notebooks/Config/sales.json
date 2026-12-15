@@ -1,0 +1,25 @@
+{
+  "pipeline_name": "SALES",
+  "raw_path": "NTT/",
+  "apps_path": "NTT/",
+  "tables": [
+    "stockvaluation",
+    "fuelstockvariance",
+    "marginreport",
+    "inventorystock",
+    "stockadjustments"
+  ],
+  "step1": {
+    "sftp_source_dir": "/DATALAKE/output",
+    "sftp_destination_dirs": [
+      "/DATALAKE/prod_output",
+      "/DATALAKE/qual_output"
+    ],
+    "sftp_archive_dir": "/DATALAKE/archives"
+  },
+  "step2": {
+    "sftp_source_dir": "/DATALAKE/qual_output/",
+    "sftp_archive_dir": "/DATALAKE/qual_archive/",
+    "workspace_tmp": "/Workspace/Shared/RDH_OASIS_Main_Load_UC/_tmp"
+  }
+}

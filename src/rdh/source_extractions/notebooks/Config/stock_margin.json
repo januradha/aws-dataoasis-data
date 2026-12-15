@@ -1,0 +1,25 @@
+{
+  "pipeline_name": "STOCK_MARGIN",
+  "raw_path": "NTT/",
+  "apps_path": "NTT_LOT2/",
+  "tables": [
+    "stockvaluation",
+    "fuelstockvariance",
+    "marginreport",
+    "inventorystock",
+    "stockadjustments"
+  ],
+  "step1": {
+    "sftp_source_dir": "/DATALAKE/output",
+    "sftp_destination_dirs": [
+      "/DATALAKE/qual_output",
+      "/DATALAKE/prod_output"
+    ],
+    "sftp_archive_dir": "/DATALAKE/archives"
+  },
+  "step2": {
+    "sftp_source_dir": "/DATALAKE/prod_output/",
+    "sftp_archive_dir": "/DATALAKE/prod_archives/",
+    "workspace_tmp": "/Workspace/Shared/RDH_STOCK_AND_MARGIN/_tmp"
+  }
+}

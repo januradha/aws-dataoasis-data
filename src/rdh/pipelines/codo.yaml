@@ -1,0 +1,72 @@
+resources:
+  jobs:
+    codo:
+      name: codo
+      tasks:
+        - task_key: sharepoint_extraction_to_s3_CODO
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1152172@admin.hubtotal.net/aws-dataoasis-data_5_october/src/rdh/source_extractions/notebooks/sharepoint_extraction.py
+            base_parameters:
+              sharepoint_source: CODO
+              sharepoint_scope: relatilperformance-secrets
+              site_url: https://totalworkplace.sharepoint.com/sites/RetailPerformance
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/CODO/
+              codo_sheet_name: Base_commerce_codo_v2
+              sharepoint_folder_path: /General/2 - SFS Performance/3 - Project Management/2 -
+                Cadrage interne/Attributes SFS Mapping/CODO Data
+                Source/Base_commerce_codo_v2.csv
+              tmp_folder: /Workspace/tmp
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: s3_to_bronze_CODO
+          depends_on:
+            - task_key: sharepoint_extraction_to_s3_CODO
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1152172@admin.hubtotal.net/aws-dataoasis-data_5_october/src/rdh/master_data/notebooks/bronze_sda_coco_codo.py
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              table_name: codo_stations
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/CODO/Base_commerce_codo_v2.csv
+              sheet_name: Base_commerce_codo_v2
+              sharepoint_source: CODO
+              skipRows: "11"
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: Bronze_to_silver_CODO
+          depends_on:
+            - task_key: s3_to_bronze_CODO
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1152172@admin.hubtotal.net/aws-dataoasis-data_5_october/src/rdh/master_data/notebooks/silver_codo
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              silver_schema_name: ba_retaildatahub__d__silver
+              sharepoint_source: CODO
+              table_name: codo_stations
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 18.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: auto
+              spot_bid_price_percent: 100
+            node_type_id: i3.xlarge
+            enable_elastic_disk: true
+            policy_id: 0010C4B83C6B1005
+            data_security_mode: USER_ISOLATION
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            num_workers: 4
+      queue:
+        enabled: true
+      run_as:
+        user_name: cal1149947@admin.hubtotal.net

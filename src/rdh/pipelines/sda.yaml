@@ -1,0 +1,68 @@
+resources:
+  jobs:
+    sda:
+      name: sda
+      tasks:
+        - task_key: sharepoint_extraction_to_s3_sda
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1152172@admin.hubtotal.net/aws-dataoasis-data_5_october/src/rdh/source_extractions/notebooks/sharepoint_extraction.py
+            base_parameters:
+              sharepoint_source: SDA
+              sharepoint_scope: suivisis-secrets
+              site_url: https://totalworkplace.sharepoint.com/sites/SuiviSIS
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/referential/inputs/SuiviSIS.csv
+              sharepoint_folder_path: ""
+              tmp_folder: ""
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: s3_to_bronze_sda
+          depends_on:
+            - task_key: sharepoint_extraction_to_s3_sda
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1152172@admin.hubtotal.net/aws-dataoasis-data_5_october/src/rdh/master_data/notebooks/bronze_sda_coco_codo.py
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__a__bronze
+              table_name: sda_stations
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/referential/inputs/SuiviSIS.csv
+              sharepoint_source: SDA
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: Bronze_to_silver_sda
+          depends_on:
+            - task_key: s3_to_bronze_sda
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1152172@admin.hubtotal.net/aws-dataoasis-data_5_october/src/rdh/master_data/notebooks/silver_stations
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              table_name: sda_stations
+              sharepoint_source: SDA
+              silver_schema_name: ba_retaildatahub__d__silver
+              reject_table: reject_sda_stations
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 18.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: auto
+              spot_bid_price_percent: 100
+            node_type_id: i3.xlarge
+            enable_elastic_disk: true
+            policy_id: 0010C4B83C6B1005
+            data_security_mode: USER_ISOLATION
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            num_workers: 4
+      queue:
+        enabled: true
+      run_as:
+        user_name: cal1149947@admin.hubtotal.net

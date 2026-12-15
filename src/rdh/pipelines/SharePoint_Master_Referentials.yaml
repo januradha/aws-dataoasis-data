@@ -1,0 +1,398 @@
+resources:
+  jobs:
+    SharePoint_Master_Referentials:
+      name: SharePoint_Master_Referentials
+      tasks:
+        - task_key: bronze_ods_affiliates
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/bronze_ods_affiliates
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              table_name: ods_affiliates
+              API_URL: https://dataportal.totalenergies.com/api/explore/v2.1/catalog/datasets/ref_pays_iso-ne0/records
+              SECRET_SCOPE: currency_api
+              SECRET_KEY_API_KEY: dataportal-api-key
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: poi_finder_bronze
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/1_bronze_poi_finder_all_products
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: poi_finder_silver
+          depends_on:
+            - task_key: poi_finder_bronze
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/2_silver_poi_finder_all_products
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: sharepoint_extraction_to_s3_BBL
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/source_extractions/notebooks/sharepoint_extraction.py
+            base_parameters:
+              sharepoint_source: BBL
+              sharepoint_scope: relatilperformance-secrets
+              site_url: https://totalworkplace.sharepoint.com/sites/RetailPerformance
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: BBL/GLOBAL_SEGMENATTION/BBL/
+              sheet_name: BBL Lev6-Global Lev5
+              sharepoint_folder_path: /General/2 - SFS Performance/3 - Project Management/2 -
+                Cadrage interne/Catégories SFS Mapping Fabrice &
+                Mélisa/Categories SFS Mondiale Goldbuild.xlsm
+              tmp_folder: /Workspace/tmp
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+          libraries:
+            - pypi:
+                package: openpyxl
+        - task_key: bronze_segmentation_BBL
+          depends_on:
+            - task_key: sharepoint_extraction_to_s3_BBL
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1152172@admin.hubtotal.net/aws-dataoasis-data_5_october/src/rdh/master_data/notebooks/bronze_global_bbl_oasis_gb_product_link.py
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              input_base_path: BBL/GLOBAL_SEGMENATTION/BBL/
+              sharepoint_source: BBL
+              skipRows: "1"
+              file_type: csv
+              header: "true"
+              infer_schema: "true"
+              table_name: gb_bbl_product_link
+              delimiter: ","
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: sharepoint_extraction_to_s3_COCO
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/source_extractions/notebooks/sharepoint_extraction.py
+            base_parameters:
+              sharepoint_source: COCO
+              sharepoint_scope: relatilperformance-secrets
+              site_url: https://totalworkplace.sharepoint.com/sites/RetailPerformance
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/COCO/arianeSample/
+              sharepoint_folder_path: /General/2 - SFS Performance/3 - Project Management/2 -
+                Cadrage interne/Attributes SFS Mapping/Argedis Data
+                Source/coco_argedis_042026/arianeSample
+              tmp_folder: /Workspace/tmp
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: s3_to_bronze_COCO
+          depends_on:
+            - task_key: sharepoint_extraction_to_s3_COCO
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/bronze_sda_coco_codo
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              coco_file_and_table_name_mapping: '{ "arianeSample":
+                "coco_stations",                                              "conceptFood":
+                "coco_conceptfood",                                              "conceptShop":
+                "coco_conceptshop",                                              "corner":
+                "coco_corner",                                              "etablissement_conceptFood":
+                "coco_stations_conceptfood",                                              "etablissement_conceptShop":
+                "coco_stations_conceptshop",                                              "etablissement_corner":
+                "coco_stations_corner",                                              "etablissement_service":
+                "coco_stations_service",                                              "service":
+                "coco_service"                                          }'
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/COCO/arianeSample/
+              sharepoint_source: COCO
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: Bronze_to_silver_COCO
+          depends_on:
+            - task_key: s3_to_bronze_COCO
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/silver_coco
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              silver_schema_name: ba_retaildatahub__d__silver
+              sharepoint_source: COCO
+              coco_file_and_table_name_mapping: '{ "arianeSample":
+                "coco_stations",                                              "conceptFood":
+                "coco_conceptfood",                                              "conceptShop":
+                "coco_conceptshop",                                              "corner":
+                "coco_corner",                                              "etablissement_conceptFood":
+                "coco_stations_conceptfood",                                              "etablissement_conceptShop":
+                "coco_stations_conceptshop",                                              "etablissement_corner":
+                "coco_stations_corner",                                              "etablissement_service":
+                "coco_stations_service",                                              "service":
+                "coco_service"                                          }'
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: sharepoint_extraction_to_s3_CODO
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/source_extractions/notebooks/sharepoint_extraction.py
+            base_parameters:
+              config_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/rdh_common_utils/sharepoint.json
+              sharepoint_source: CODO
+              sharepoint_scope: relatilperformance-secrets
+              site_url: https://totalworkplace.sharepoint.com/sites/RetailPerformance
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/CODO/
+              codo_sheet_name: Base_commerce_codo_v2
+              sharepoint_folder_path: /General/2 - SFS Performance/3 - Project Management/2 -
+                Cadrage interne/Attributes SFS Mapping/CODO Data
+                Source/Base_commerce_codo_v2.csv
+              tmp_folder: /Workspace/tmp
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: s3_to_bronze_CODO
+          depends_on:
+            - task_key: sharepoint_extraction_to_s3_CODO
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/bronze_sda_coco_codo
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              table_name: codo_stations
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/CODO/Base_commerce_codo_v2.csv
+              sheet_name: Base_commerce_codo_v2
+              sharepoint_source: CODO
+              skipRows: "11"
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: Bronze_to_silver_CODO
+          depends_on:
+            - task_key: s3_to_bronze_CODO
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/silver_codo
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              silver_schema_name: ba_retaildatahub__d__silver
+              sharepoint_source: CODO
+              table_name: codo_stations
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: sharepoint_extraction_to_s3_Global
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/source_extractions/notebooks/sharepoint_extraction.py
+            base_parameters:
+              sharepoint_source: GLOBAL
+              sharepoint_scope: relatilperformance-secrets
+              site_url: https://totalworkplace.sharepoint.com/sites/RetailPerformance
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: BBL/GLOBAL_SEGMENATTION/GLOBAL/
+              sheet_name: Global Categories
+              sharepoint_folder_path: /General/2 - SFS Performance/3 - Project Management/2 -
+                Cadrage interne/Catégories SFS Mapping Fabrice &
+                Mélisa/Categories SFS Mondiale Goldbuild.xlsm
+              tmp_folder: /Workspace/tmp
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+          libraries:
+            - pypi:
+                package: openpyxl
+        - task_key: bronze_segmentation_GLOBAL
+          depends_on:
+            - task_key: sharepoint_extraction_to_s3_Global
+          notebook_task:
+            notebook_path: /Workspace/Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/bronze_global_bbl_oasis_gb_product_link.py
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              input_base_path: BBL/GLOBAL_SEGMENATTION/GLOBAL/
+              sharepoint_source: GLOBAL
+              skipRows: "1"
+              file_type: csv
+              header: "true"
+              infer_schema: "true"
+              table_name: gb_product_segmentation
+              delimiter: ","
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: sharepoint_extraction_to_s3_OASIS
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/source_extractions/notebooks/sharepoint_extraction.py
+            base_parameters:
+              sharepoint_source: OASIS
+              sharepoint_scope: relatilperformance-secrets
+              site_url: https://totalworkplace.sharepoint.com/sites/RetailPerformance
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: BBL/GLOBAL_SEGMENATTION/OASIS/
+              sheet_name: OASIS Lev3-Global Lev5
+              sharepoint_folder_path: /General/2 - SFS Performance/3 - Project Management/2 -
+                Cadrage interne/Catégories SFS Mapping Fabrice &
+                Mélisa/Categories SFS Mondiale Goldbuild.xlsm
+              tmp_folder: /Workspace/tmp
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+          libraries:
+            - pypi:
+                package: openpyxl
+        - task_key: bronze_segmentation_OASIS
+          depends_on:
+            - task_key: sharepoint_extraction_to_s3_OASIS
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/bronze_global_bbl_oasis_gb_product_link.py
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              input_base_path: BBL/GLOBAL_SEGMENATTION/OASIS/
+              sharepoint_source: OASIS
+              skipRows: "1"
+              file_type: csv
+              header: "true"
+              infer_schema: "true"
+              table_name: gb_oasis_product_link
+              delimiter: ","
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: sharepoint_extraction_to_s3_SDA
+          notebook_task:
+            notebook_path: /Workspace/Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/source_extractions/notebooks/sharepoint_extraction.py
+            base_parameters:
+              sharepoint_source: SDA
+              sharepoint_scope: suivisis-secrets
+              site_url: https://totalworkplace.sharepoint.com/sites/SuiviSIS
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/referential/inputs/SuiviSIS.csv
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: s3_to_bronze_SDA
+          depends_on:
+            - task_key: sharepoint_extraction_to_s3_SDA
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/bronze_sda_coco_codo
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              table_name: sda_stations
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/referential/inputs/SuiviSIS.csv
+              sharepoint_source: SDA
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: Bronze_to_silver_SDA
+          depends_on:
+            - task_key: s3_to_bronze_SDA
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/silver_stations
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              silver_schema_name: ba_retaildatahub__d__silver
+              sharepoint_source: SDA
+              table_name: sda_stations
+              reject_table: reject_sda_stations
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: silver_ods_affiliates
+          depends_on:
+            - task_key: bronze_ods_affiliates
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/silver_ods_affiliates
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              silver_schema_name: ba_retaildatahub__d__silver
+              table_name: ods_affiliates
+            source: WORKSPACE
+        - task_key: silver_segmentation_GLOBAL_gb_product_segmentation
+          depends_on:
+            - task_key: bronze_segmentation_GLOBAL
+          notebook_task:
+            notebook_path: /Workspace/Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/silver_gb_product_segmentation.py
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              silver_schema_name: ba_retaildatahub__d__silver
+              bronze_table_name: gb_product_segmentation
+              table_name: gb_product_segmentation
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: gold_dim_product_segmentation
+          depends_on:
+            - task_key: silver_segmentation_GLOBAL_gb_product_segmentation
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/gold_dim_product_segmentation
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              gold_schema_name: ba_retaildatahub__d__gold
+              silver_schema_name: ba_retaildatahub__d__silver
+              source_table_name: gb_product_segmentation
+              target_table_name: dim_product_segmentation
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: silver_segmentation_OASIS_BBL_gb_product_link
+          depends_on:
+            - task_key: bronze_segmentation_BBL
+            - task_key: bronze_segmentation_OASIS
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/silver_gb_product_link.py
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              silver_schema_name: ba_retaildatahub__d__silver
+              bbl_bronze_table_name: gb_bbl_product_link
+              table_name: gb_product_link
+              oasis_bronze_table_name: gb_oasis_product_link
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: gold_xref_segment_to_product
+          depends_on:
+            - task_key: silver_segmentation_OASIS_BBL_gb_product_link
+          notebook_task:
+            notebook_path: /Workspace/Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/gold_xref_segment_to_product.ipynb
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              gold_schema_name: ba_retaildatahub__d__gold
+              silver_schema_name: ba_retaildatahub__d__silver
+              silver_table_name: gb_product_link
+              target_table_name: xref_segment_to_product
+              bbl_segmentation: dim_product_bbl_segmentation
+              oasis_segmentation: dim_product_oasis_segmentation
+              product_table_name: dim_product
+              segmentation_table_name: dim_product_segmentation
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: silver_to_gold
+          depends_on:
+            - task_key: Bronze_to_silver_CODO
+            - task_key: Bronze_to_silver_SDA
+            - task_key: poi_finder_silver
+            - task_key: Bronze_to_silver_COCO
+            - task_key: silver_ods_affiliates
+          notebook_task:
+            notebook_path: /Repos/aws-dataoasis-data/aws-dataoasis-data/src/rdh/master_data/notebooks/gold_dim_stations
+            base_parameters:
+              catalog_name: new_mobilities_and_marketing
+              bronze_schema_name: ba_retaildatahub__d__bronze
+              table_name: sda_stations
+              apps_base_path: s3://odp-aws-dls3-eu-central-1-a-apps/rdh/private/
+              output_base_path: OASIS/referential/inputs/SuiviSIS.csv
+              sharepoint_source: SDA
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 18.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: auto
+              spot_bid_price_percent: 100
+            node_type_id: i3.xlarge
+            enable_elastic_disk: true
+            policy_id: 0010C4B83C6B1005
+            data_security_mode: USER_ISOLATION
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: false
+            num_workers: 4
+      queue:
+        enabled: true
+      run_as:
+        user_name: cal1152172@admin.hubtotal.net
+      performance_target: PERFORMANCE_OPTIMIZED

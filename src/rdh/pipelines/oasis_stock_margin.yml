@@ -1,0 +1,64 @@
+resources:
+  jobs:
+    OASIS_STOCK_AND_MARGIN_FLOW:
+      name: OASIS STOCK AND MARGIN FLOW
+      tasks:
+        - task_key: sftp_output_to_prod_qual_output
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1149947@admin.hubtotal.net/OASIS
+              Extraction/step1_sftp_to_prod_qual
+            base_parameters:
+              pipeline_config_path: /Workspace/Users/cal1149947@admin.hubtotal.net/OASIS
+                Extraction/Config/stock_margin.json
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: sftp_to_s3_source
+          depends_on:
+            - task_key: sftp_output_to_prod_qual_output
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1149947@admin.hubtotal.net/OASIS
+              Extraction/step2_sftp_to_s3_source
+            base_parameters:
+              pipeline_config_path: /Workspace/Users/cal1149947@admin.hubtotal.net/OASIS
+                Extraction/Config/stock_margin.json
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: s3_raw_to_apps
+          depends_on:
+            - task_key: sftp_to_s3_source
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1149947@admin.hubtotal.net/OASIS
+              Extraction/step3_s3_raw_to_apps
+            base_parameters:
+              pipeline_config_path: /Workspace/Users/cal1149947@admin.hubtotal.net/OASIS
+                Extraction/Config/stock_margin.json
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 17.3.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: eu-central-1a
+              spot_bid_price_percent: 100
+              ebs_volume_count: 0
+            node_type_id: rd-fleet.xlarge
+            enable_elastic_disk: false
+            data_security_mode: DATA_SECURITY_MODE_AUTO
+            runtime_engine: PHOTON
+            num_workers: 8
+      queue:
+        enabled: true
+      parameters:
+        - name: dry_run
+          default: "true"
+        - name: s3_apps_bucket
+          default: odp-aws-dls3-eu-central-1-a-apps
+        - name: s3_source_bucket
+          default: odp-aws-dls3-eu-central-1-a-sources
+        - name: master_config_path
+          default: /Workspace/Users/cal1149947@admin.hubtotal.net/OASIS
+            Extraction/Config/master_oasis_config.json

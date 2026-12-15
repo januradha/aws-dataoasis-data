@@ -1,0 +1,50 @@
+resources:
+  jobs:
+    POI_FINDER_PIPELINE:
+      name: POI_FINDER_PIPELINE
+      email_notifications:
+        on_success:
+          - swetha-titty.kurian@external.totalenergies.com
+          - manikanta.g@external.totalenergies.com
+          - merugu.kathyayani@external.totalenergies.com
+        on_failure:
+          - swetha-titty.kurian@external.totalenergies.com
+          - manikanta.g@external.totalenergies.com
+          - merugu.kathyayani@external.totalenergies.com
+      schedule:
+        quartz_cron_expression: 38 35 12 * * ?
+        timezone_id: Asia/Calcutta
+        pause_status: PAUSED
+      tasks:
+        - task_key: Point_of_Interest
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1123533@admin.hubtotal.net/Drafts/POI_Finder/src/rdh/masterdata/notebooks/01_bronze_poi_finder
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+        - task_key: poi_finder_bronze_to_silver
+          depends_on:
+            - task_key: Point_of_Interest
+          notebook_task:
+            notebook_path: /Workspace/Users/cal1123533@admin.hubtotal.net/Drafts/POI_Finder/src/rdh/masterdata/notebooks/02_silver_poi_finder
+            source: WORKSPACE
+          job_cluster_key: Job_cluster
+      job_clusters:
+        - job_cluster_key: Job_cluster
+          new_cluster:
+            cluster_name: ""
+            spark_version: 17.3.x-scala2.13
+            aws_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK
+              zone_id: eu-central-1a
+              spot_bid_price_percent: 100
+              ebs_volume_count: 0
+            node_type_id: rd-fleet.xlarge
+            spark_env_vars:
+              PYSPARK_PYTHON: /databricks/python3/bin/python3
+            enable_elastic_disk: false
+            data_security_mode: SINGLE_USER
+            runtime_engine: PHOTON
+            num_workers: 8
+      queue:
+        enabled: true
